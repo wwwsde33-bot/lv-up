@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>레벨업 만이 살길 : RPG</title>
+    <style>
+        :root {
+            --primary: #2dd4bf; 
+            --secondary: #60a5fa; 
+            --accent: #fbbf24; 
+            --bg-gradient: linear-gradient(135deg, #e0f2fe 0%, #f0fdf4 100%);
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --text-main: #334155;
+            --text-dim: #64748b;
+            --border: #e2e8f0;
+        }
+
+        body { 
+            font-family: 'Pretendard', sans-serif; 
+            background: var(--bg-gradient); 
+            background-attachment: fixed;
+            color: var(--text-main); 
+            display: flex; flex-direction: column; align-items: center;
+            min-height: 100vh; margin: 0; padding: 40px 20px;
+        }
+
+        /* 네이버형 시간 변환기 스타일 */
+        .time-converter-card {
+            background: var(--card-bg);
+            width: 100%;
+            max-width: 1000px;
+            padding: 30px;
+            border-radius: 24px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            margin-bottom: 30px;
+            border: 1px solid white;
+            box-sizing: border-box;
+        }
+
+        .naver-style-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .naver-style-input input {
+            flex: 1;
+            font-size: 1.2rem;
+            padding: 15px;
+            border: 2px solid var(--secondary);
+        }
+
+        .naver-style-input select {
+            width: 120px;
+            font-weight: bold;
+            border: 2px solid var(--secondary);
+        }
+
+        .conversion-results {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 15px;
+        }
+
+        .result-item {
+            text-align: center;
+        }
+
+        .result-label {
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            margin-bottom: 5px;
+        }
+
+        .result-value {
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: var(--secondary);
+        }
+
+        /* 하단 레이아웃 */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        .card { 
+            background: var(--card-bg); 
+            padding: 30px; 
+            border-radius: 24px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05); 
+            border: 1px solid rgba(255,255,255,0.8);
+            display: flex;
+            flex-direction: column;
+            min-height: 520px;
+        }
+
+        h2 { 
+            text-align: center; margin-top: 0; margin-bottom: 20px; 
+            font-size: 1.3rem; display: flex; align-items: center; justify-content: center; gap: 10px;
+        }
+        .title-time { color: #6366f1; }
+        .title-exp { color: #0d9488; }
+        .title-reb { color: #2563eb; }
+
+        .input-group { margin-bottom: 15px; }
+        label { display: block; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 6px; font-weight: 600; }
+        
+        input, select { 
+            width: 100%; padding: 12px; background: white; border: 2px solid var(--border); 
+            border-radius: 12px; color: var(--text-main); font-size: 1rem; box-sizing: border-box;
+            transition: all 0.2s;
+        }
+        input:focus { border-color: var(--secondary); outline: none; }
+
+        .summary-box {
+            margin-top: auto; padding: 20px; background: #f0fdfa;
+            border-radius: 18px; text-align: center; border: 1px solid #ccfbf1;
+        }
+
+        .highlight { color: #0d9488; font-weight: 800; font-size: 1.4rem; }
+        .highlight-sp { color: #2563eb; font-weight: 800; font-size: 1.4rem; }
+
+        @media (max-width: 850px) {
+            .main-layout { grid-template-columns: 1fr; }
+            .conversion-results { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="time-converter-card">
+    <h2 class="title-time">⏱️ 스마트 시간 변환기</h2>
+    <div class="naver-style-input">
+        <input type="number" id="mainInput" placeholder="숫자를 입력하세요" oninput="quickConvert()">
+        <select id="mainUnit" onchange="quickConvert()">
+            <option value="day">일(Day)</option>
+            <option value="hour">시간(Hour)</option>
+            <option value="min" selected>분(Min)</option>
+            <option value="sec">초(Sec)</option>
+        </select>
+    </div>
+    
+    <div class="conversion-results">
+        <div class="result-item">
+            <div class="result-label">일</div>
+            <div class="result-value" id="outDay">0</div>
+        </div>
+        <div class="result-item">
+            <div class="result-label">시간</div>
+            <div class="result-value" id="outHour">0</div>
+        </div>
+        <div class="result-item">
+            <div class="result-label">분</div>
+            <div class="result-value" id="outMin">0</div>
+        </div>
+        <div class="result-item">
+            <div class="result-label">초</div>
+            <div class="result-value" id="outSec">0</div>
+        </div>
+    </div>
+</div>
+
+<div class="main-layout">
+    <div class="card">
+        <h2 class="title-exp">🌿 경험치 계산기</h2>
+        <div class="input-group">
+            <label>현재 레벨</label>
+            <input type="number" id="curLv" value="1" oninput="calcExp()">
+        </div>
+        <div class="input-group">
+            <label>목표 레벨</label>
+            <input type="number" id="tarLv" value="100" oninput="calcExp()">
+        </div>
+        <div class="input-group">
+            <label>분당 경험치</label>
+            <input type="number" id="expMin" value="50000" oninput="calcExp()">
+        </div>
+        <div class="input-group">
+            <label>SP 보너스 (%)</label>
+            <input type="number" id="spBonus" value="0" oninput="calcExp()">
+        </div>
+        <div class="summary-box">
+            <div style="font-size: 0.85rem; color: #115e59;">도달까지 소요 시간</div>
+            <div class="highlight" id="resTime">0분</div>
+            <div style="margin: 10px 0; border-top: 1px dashed #99f6e4;"></div>
+            <div style="font-size: 0.85rem; color: #115e59;">획득 SP: <span id="resSP" class="highlight-sp" style="font-size: 1.1rem;">0.00</span></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2 class="title-reb">💎 환생 플래너</h2>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div class="input-group">
+                <label>현재 전직</label>
+                <select id="jobTier" onchange="calcRebirth()">
+                    <option value="1">1차</option>
+                    <option value="2">2차</option>
+                    <option value="3">3차</option>
+                    <option value="4">4차</option>
+                    <option value="5">5차</option>
+                    <option value="6">6차</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>보유 SP</label>
+                <input type="number" id="curSP" value="0" oninput="calcRebirth()">
+            </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div class="input-group">
+                <label>분당 경험치</label>
+                <input type="number" id="rebExpMin" value="50000" oninput="calcRebirth()">
+            </div>
+            <div class="input-group">
+                <label>SP 보너스(%)</label>
+                <input type="number" id="rebSpBonus" value="0" oninput="calcRebirth()">
+            </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div class="input-group">
+                <label>하루 환생수</label>
+                <input type="number" id="dailyRebirth" value="10" oninput="calcRebirth()">
+            </div>
+            <div class="input-group">
+                <label>하루 시간(h)</label>
+                <input type="number" id="dailyHour" value="5" oninput="calcRebirth()">
+            </div>
+        </div>
+        <div class="summary-box" style="background: #eff6ff; border-color: #dbeafe;">
+            <div id="nextCondition" style="font-size: 0.8rem; color: #1e40af; font-weight:bold; margin-bottom:5px;">승급 정보</div>
+            <div style="font-size: 0.85rem; color: #1e40af;">부족 SP: <span id="lackSP" style="color: #e11d48; font-weight:800;">0.00</span></div>
+            <div id="bestEfficiency" style="margin-top: 10px; font-size: 0.85rem; color: #1e40af; background: white; padding: 10px; border-radius: 10px;">
+                가이드 계산 중...
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- 네이버식 퀵 변환 로직 ---
+    function quickConvert() {
+        const val = parseFloat(document.getElementById('mainInput').value) || 0;
+        const unit = document.getElementById('mainUnit').value;
+        
+        let seconds = 0;
+        if(unit === 'day') seconds = val * 86400;
+        else if(unit === 'hour') seconds = val * 3600;
+        else if(unit === 'min') seconds = val * 60;
+        else seconds = val;
+
+        document.getElementById('outDay').innerText = (seconds / 86400).toLocaleString(undefined, {maximumFractionDigits: 2});
+        document.getElementById('outHour').innerText = (seconds / 3600).toLocaleString(undefined, {maximumFractionDigits: 1});
+        document.getElementById('outMin').innerText = (seconds / 60).toLocaleString(undefined, {maximumFractionDigits: 0});
+        document.getElementById('outSec').innerText = seconds.toLocaleString();
+    }
+
+    // 경험치 테이블 및 기존 로직 생략 (기존 코드와 동일하게 작동)
+    // ... [중략: 이전 코드의 expTable 및 계산 로직 포함] ...
+    // (지면 관계상 핵심 함수는 유지하고 테이블은 이전 답변과 동일하게 적용하시면 됩니다)
+
+    const expTable = [100, 130, 169, 219, 285, 370, 481, 625, 812, 1056, 1267, 1520, 1824, 2181, 2617, 3140, 3768, 4522, 5426, 6512, 7684, 9064, 10685, 12603, 14891, 17557, 20680, 24398, 28798, 33921, 38999, 44948, 51685, 59418, 68299, 78444, 90010, 103511, 118988, 136936, 157476, 180598, 206587, 235574, 267909, 303586, 342608, 385999, 433899, 486984, 545024, 610425, 683673, 765476, 856922, 959646, 1071200, 1199264, 1343150, 1504200, 1684584, 1885427, 2107810, 2353460, 2625480, 2928050, 3265600, 3644770, 4073950, 4561350, 5017485, 5519233, 6061156, 6667271, 7333998, 8067397, 8874136, 9761549, 10737704, 11811474, 12992621, 14291883, 15721071, 17292078, 19017285, 20911813, 22987015, 25262716, 27754088, 30479596, 33459155, 36705070, 40229982, 44048164, 48174657, 52626090, 57419878, 62574194, 68106113, 74038024, 79999185, 86299181, 93051035, 100471936, 108518690, 117200804, 126576868, 136682960, 147569496, 159280564, 171862012, 185451452, 200107584, 215914392, 232971944, 251396100, 271267788, 292638791, 315590015, 340216216, 360819139, 382268286, 404604384, 427880847, 452162496, 477520446, 504046673, 531849473, 561042441, 591748986, 623991925, 657802441, 693213588, 730260403, 768980027, 809410829, 851602488, 895598637, 941446557, 989197352, 1030802083, 1072654128, 1116033384, 1160975384, 1207514657, 1255680437, 1305508262, 1357032708, 1410294346, 1465339066, 1522219127, 1580982665, 1641671628, 1704332094, 1769011548, 1835769938, 1904660736, 1975746373, 2049094239, 2124779893, 2201769089, 2280827852, 2362060963, 2445565400, 2531448016, 2619824937, 2710839934, 2804635331, 2901360743, 3001165178, 3104201785, 3210637847, 3320643374, 3434399964, 3552085967, 3673889203, 3799993871, 3930593646, 4065887392, 4206072871, 4351355786, 4501940020, 4658037621, 4819869860, 4987664652, 5161653239, 5342072432, 5529175325, 5723224351, 5924492337, 6133262032, 6349822523, 6574465424, 6807494041, 7049223803, 7299982755, 7560112065, 7829966548, 8109914219, 8400330788, 8610334053, 8825582404, 9046216960, 9272382384, 9504226939, 9726412416, 9953792044, 10186487249, 10501856076, 10749302520, 10917723572, 11172953128, 11434149324, 11701451646, 11975002839, 12254948987, 12509343721, 12764714077, 13021056091, 13278365993, 13536640183, 13795875288, 14056068271, 14317216227, 14579316278, 14842365622, 15106361606, 15371301729, 15637183652, 15904005003, 16171763879, 16440457893, 16710128709, 16980714101, 17252132068, 17524548329, 17797891174, 18072159241, 18347351228, 18623465923, 18900502153, 19178458807, 19457334878, 19737129322, 20017841363, 20299469997, 20582014547, 20865474315, 21149848553, 21435136516, 21556513946, 21809861654, 22087904319, 22366641577, 22660636600, 22964896549, 23279327097, 23603934053, 23938722764, 24283700152, 24638872453, 24994247042, 25359830747, 25735630508, 26121653363, 26517906563, 26924397357, 27341133117, 27768121203, 28205369218, 28652884957, 29110676231, 29578751044, 30057117499, 30545783787, 31044758143, 31554048715, 32073663748, 32603611404, 33143899871, 33694537272, 34255531728, 34826891203, 35408623669, 36000737023, 36604239248, 37216138216, 37839441893, 38473158066, 39242621227, 39771859666, 40436861160, 41245598383, 42070510350, 42911920557, 43181392387, 43878692823, 44586474064, 45304742976, 46210837835, 47135054592, 47191536786, 48135367521, 49298074872, 50080036369, 51081637096, 52103269838, 50843367998, 51478910097, 52122396474, 52773926430, 53433600510, 54101520516, 54777789523, 55462511892, 56155793290, 56857740707, 57994895521, 58288068246, 59016669099, 59754377463, 60501307181, 61711333324, 62945559991, 62798584355, 64054556042, 65335647162, 65183090758, 65997879393, 66822852885, 67658138546, 68503865278, 69360163594, 70227165639, 71105005209, 71993817774, 72893740497, 73804912253, 74727473656, 75661567077, 76607336665, 77564928373, 78534489978, 79516171103, 80510123242, 81516499782, 82535456029, 83567149230, 84611738595, 85669385328, 86740252644, 87824505802, 88922312125, 90033841026, 91159264039, 92298754840, 93452489275, 94620645391, 95803403458, 97000946002, 98213457827, 99441126050, 100684140125, 101942691877, 103216975525, 104507187719, 105813527566, 107136196660, 108475399119, 109831341608, 111204233378, 112594286295, 114001714874, 115426736309, 116869570513, 118330440145, 119809570647, 121307190280, 122823530158, 124358824285, 125913309589, 127487225959, 129080816283, 130694326487, 132328005568, 133982105637, 135656881958, 137352592982, 139069500394, 140807869149, 142567967514, 144350067108, 146154442946, 147981373483, 149831140652, 151704029910, 153600330284, 155520334412, 157464338593, 159432642825, 161425550860, 163443370246, 165486412374, 167554992529, 169649429935, 171770047810, 173917173407, 176091138075, 178292277301, 180520930767, 182777442402, 185062160432, 187375437437, 189717630405, 192089100785, 194490214545, 196921342227, 199382859004, 201875144742, 204398584051, 206953566352, 209540485931, 212159742006, 214811738781, 217496885515, 220215596584, 222968291542, 225755395186, 228577337626, 231434554346, 234327486275, 237256579854, 240222287102, 243225065691, 246265379012, 249343696249, 252460492453, 255616248608, 258811451716, 262046594862, 265322177298, 268638704514, 271996688321, 275396646925, 278839105011, 282324593824, 285853651247, 289426821887, 293044657161, 296707715375, 300416561818, 304171768840, 307973915951, 311823589900, 315721384774, 319667902084, 323663750860, 327709547745, 331805917092, 335953491056, 340152909694, 344404821065, 348709881329, 353068754845, 357482114281, 361950640709, 366475023718, 371055961515, 375694161034, 380390338047, 385145217272, 389959532488, 394834026644, 399769451977, 404766570127, 409826152253, 414948979157, 420135841396, 425387539414, 430704883656, 436088694702, 441539803386, 447059050928, 452647289065, 458305380178, 464034197430, 469834624898, 475707557709, 481653902181, 487674575958, 493770508157, 499942639509, 506191922503, 512519321534, 518925813054, 525412385717, 531980040538, 538629791045, 545362663433, 552179696726, 557701493694, 563278508631, 568911293717, 574600406654, 580346410721, 586149874828, 592011373576, 597931487312, 603910802185, 609949910207, 616049409309, 622209903402, 628432002436, 634716322461, 641095221502, 647474120542, 653948861747, 660488350365, 667093233869, 673764166207, 680501807869, 687306825948, 694179894206, 701121693148, 708132910079, 715214239180, 722366381572, 729590045388, 736885945842, 744254805300, 751697353353, 759214326887, 766806470156, 774474534858, 782219280207, 790041473009, 797941887739, 805921306616, 813980519682, 822120324879, 830341528128, 838644943409, 847031392843, 855501706771, 864056723839, 872697291077, 881424263988, 890238506628, 899140891694, 908132300611, 917213623619, 926385759855, 935649617454, 945006113628, 954456174765, 964000736512, 973640743877, 983377151316, 993210922829, 1003143032058, 1013174462378, 1023306207002, 1033539269072, 1043874661763, 1054313408380, 1064856542464, 1075505107889, 1086260158968, 1097122760557, 1108093988163, 1119174928045, 1130366677325, 1141670344098, 1153087047539, 1164617918015, 1176264097195, 1188026738167, 1199907005548, 1211906075604, 1224025136360, 1236265387724, 1248628041601, 1261114322017, 1273725465237, 1286462719889, 1299327347088, 1312320620559, 1325443826765, 1338698265032, 1352085247683, 1365606100160, 1379262161161, 1393054782773, 1406985330601, 1421055183907, 1435265735746, 1449618393103, 1464114577034, 1478755722804, 1493543280032, 1508478712833, 1523563499961, 1538799134961, 1554187126310, 1569728997573, 1585426287549, 1601280550425, 1617293355929, 1633466289488, 1649800952383, 1666298961907, 1682961951526, 1699791571041, 1716789486752, 1733957381619, 1751296955435, 1768809924990, 1786498024240, 1804363004482];
+    const jobRequirements = {
+        1: { next: "2차", sp: 350 },
+        2: { next: "3차", sp: 3000 },
+        3: { next: "4차", sp: 9000 },
+        4: { next: "5차", sp: 21000 },
+        5: { next: "6차", sp: 72000 },
+        6: { next: "최종", sp: 0 }
+    };
+
+    function calcExp() {
+        const curLv = parseInt(document.getElementById('curLv').value) || 1;
+        const tarLv = parseInt(document.getElementById('tarLv').value) || 1;
+        const expMin = parseFloat(document.getElementById('expMin').value) || 1;
+        const spBonus = parseFloat(document.getElementById('spBonus').value) || 0;
+        let totalNeedEXP = 0;
+        if (tarLv > curLv) {
+            for (let i = curLv - 1; i < tarLv - 1; i++) {
+                if(expTable[i]) totalNeedEXP += expTable[i];
+            }
+        }
+        const baseSP = tarLv * 3;
+        const totalExpectedSP = baseSP * (1 + spBonus / 100);
+        document.getElementById('resTime').innerText = formatTimeOutput(totalNeedEXP / expMin);
+        document.getElementById('resSP').innerText = totalExpectedSP.toFixed(2);
+    }
+
+    function calcRebirth() {
+        const tier = parseInt(document.getElementById('jobTier').value);
+        const curSP = parseFloat(document.getElementById('curSP').value) || 0;
+        const expMin = parseFloat(document.getElementById('rebExpMin').value) || 1;
+        const spBonus = parseFloat(document.getElementById('rebSpBonus').value) || 0;
+        const dailyRebirth = parseInt(document.getElementById('dailyRebirth').value) || 1;
+        const dailyHour = parseFloat(document.getElementById('dailyHour').value) || 0;
+        const req = jobRequirements[tier];
+        if (req.sp > 0) {
+            document.getElementById('nextCondition').innerText = `${req.next} 승급: ${req.sp.toLocaleString()} SP 필요`;
+            const lack = Math.max(0, req.sp - curSP);
+            document.getElementById('lackSP').innerText = lack.toLocaleString();
+        } else {
+            document.getElementById('nextCondition').innerText = `최고 단계입니다.`;
+            document.getElementById('lackSP').innerText = "0";
+        }
+        const minPerRebirth = (dailyHour * 60) / dailyRebirth;
+        const totalExpPerRun = expMin * minPerRebirth;
+        let reachableLv = 1;
+        let accumulatedExp = 0;
+        for (let i = 0; i < expTable.length; i++) {
+            if (accumulatedExp + expTable[i] <= totalExpPerRun) {
+                accumulatedExp += expTable[i];
+                reachableLv = i + 2;
+            } else { break; }
+        }
+        const spPerRun = (reachableLv * 3) * (1 + spBonus / 100);
+        const dailyTotalSP = spPerRun * dailyRebirth;
+        document.getElementById('bestEfficiency').innerHTML = `
+            <strong>💡 추천 환생 레벨: Lv.${reachableLv}</strong><br>
+            📅 <strong>일일 수급량: ${dailyTotalSP.toFixed(2)} SP</strong>
+        `;
+    }
+
+    function formatTimeOutput(min) {
+        if (min <= 0 || isNaN(min) || min === Infinity) return "0분";
+        const days = Math.floor(min / 1440);
+        const hours = Math.floor((min % 1440) / 60);
+        const mins = Math.floor(min % 60);
+        let res = "";
+        if (days > 0) res += days + "일 ";
+        if (hours > 0) res += hours + "시간 ";
+        res += mins + "분";
+        return res;
+    }
+
+    // 초기 로딩
+    quickConvert();
+    calcExp();
+    calcRebirth();
+</script>
+</body>
+</html>
